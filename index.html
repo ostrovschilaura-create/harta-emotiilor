@@ -176,12 +176,14 @@ body.stud #bars,body.stud #tclr{display:none}
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-let conn=null;
-let bt=[];
-async function send(tip,continut){if(!conn||!conn.open)return false;try{conn.send({tip,continut});return true}catch(e){return false}}
+const SALA=new URLSearchParams(location.search).get("sala");
+const SID=Math.random().toString(36).slice(2,10);
+async function send(tip,continut,keep){if(!SALA)return false;try{const r=await fetch("https://ntfy.sh/"+encodeURIComponent(SALA)+"?cache=no",{method:"POST",body:JSON.stringify({tip,continut,sid:SID}),keepalive:!!keep});return r.ok}catch(e){return false}}
+let pend=[],pt=null;
+function queueCh(o){if(!SALA)return;pend.push(o);clearTimeout(pt);if(pend.length>=8)flushCh();else pt=setTimeout(flushCh,12000)}
+function flushCh(){clearTimeout(pt);if(!pend.length)return;const l=pend;pend=[];send("schimbari",{lista:l},true).then(ok=>{if(!ok)pend=l.concat(pend)})}
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const tabs=["1 · Termometru","2 · Schimbări","3 · Corpul vorbește","4 · Ce fac când","5 · Trusa","6 · Scrisoarea"];
 tabs.forEach((t,i)=>{const b=document.createElement("button");b.textContent=t;b.setAttribute("role","tab");b.onclick=()=>show(i);$("nav").appendChild(b)});
@@ -193,7 +195,7 @@ let votes=[];try{votes=JSON.parse(store.get("votes")||"[]")}catch(e){}
 $("tr").oninput=e=>$("tv").textContent=e.target.value;
 function drawBars(){const c=Array(10).fill(0);votes.forEach(v=>c[v-1]++);const m=Math.max(1,...c);const h=c.map((n,i)=>`<div style="height:${n/m*100}%" title="${n}"><span>${i+1}</span></div>`).join("");$("bars").innerHTML=h;$("pbars").innerHTML=h}
 $("tadd").onclick=async()=>{const v=+$("tr").value;
-if(new URLSearchParams(location.search).get("sala")){const ok=await send("termometru",{v});$("st").textContent=ok?"Răspuns trimis pe tablă.":"Nu e conexiune cu tabla. Reîncarcă pagina.";if(ok)$("tadd").disabled=true}
+if(SALA){const ok=await send("termometru",{v});$("st").textContent=ok?"Răspuns trimis pe tablă.":"Nu s-a putut trimite. Verifică internetul și încearcă din nou.";if(ok){$("tadd").disabled=true;store.set("v_"+SALA,"1")}}
 else{votes.push(v);store.set("votes",JSON.stringify(votes));drawBars()}};
 $("tclr").onclick=()=>{votes=[];store.del("votes");drawBars()};
 drawBars();
@@ -212,7 +214,7 @@ const ch=[
 let ci=0;
 function nextCh(){ci=(ci+1)%ch.length;$("q1").textContent=ch[ci][0];$("h1").classList.add("hide");$("nx1").classList.add("hide");$("b-c").disabled=$("b-o").disabled=false}
 const sentCh=new Set();
-function pick(t){const x=ch[ci];if(!sentCh.has(x[0])){sentCh.add(x[0]);send("schimbari",{schimbare:x[0],alegere:t==="c"?"provocare":"oportunitate"})}const el=document.createElement("div");el.className="chip";el.textContent=x[0];$(t==="c"?"lc":"lo").appendChild(el);
+function pick(t){const x=ch[ci];if(!sentCh.has(x[0])){sentCh.add(x[0]);queueCh({schimbare:x[0],alegere:t==="c"?"provocare":"oportunitate"})}const el=document.createElement("div");el.className="chip";el.textContent=x[0];$(t==="c"?"lc":"lo").appendChild(el);
 $("h1").innerHTML=`<b>${t===x[2]?"Bună observație!":"Poți vedea și așa!"}</b> ${x[1]} <br><i>De obicei, aceeași schimbare poate fi și provocare, și oportunitate.</i>`;$("h1").classList.remove("hide");$("nx1").classList.remove("hide");$("b-c").disabled=$("b-o").disabled=true}
 $("b-c").onclick=()=>pick("c");$("b-o").onclick=()=>pick("o");$("nx1b").onclick=nextCh;
 ci=-1;nextCh();
@@ -244,6 +246,7 @@ $("snx").onclick=nextS;nextS();
 const K=[["Respirația 4-4-6","Inspir 4 secunde, pauză 4, expir 6."],["Pauza de 10 secunde","Număr până la 10 înainte să răspund."],["Numesc emoția","„Mă simt… pentru că…”"],["Mișcare","Plimbare scurtă, întinderi, apă rece pe mâini."],["Vorbesc cu cineva","Un adult de încredere sau un prieten."],["Mesaje cu „Eu”","„Mă simt ignorat când…” în loc de reproșuri."]];
 $("kit").innerHTML=K.map(k=>`<div><b>${k[0]}</b>${k[1]}</div>`).join("");
 $("ls").innerHTML=K.map(k=>`<option>${k[0]}</option>`).join("");
+let bt=[];
 function stopB(){bt.forEach(clearTimeout);bt=[];const o=$("orb");o.style.transition="transform .4s";o.style.transform="scale(1)";o.textContent="Gata?"}
 function cycle(){const o=$("orb");
 o.textContent="Inspiră";o.style.transition="transform 4s ease-in-out";o.style.transform="scale(1.9)";
@@ -260,53 +263,43 @@ const b=document.createElement("b");b.textContent="Scrisoarea ta (salvată pe "+
 $("lsv").onclick=()=>{store.set("letter",JSON.stringify({e:$("le").value,s:$("ls").value,t:$("lt").value.slice(0,1000),d:new Date().toLocaleDateString("ro-RO")}));showL()};
 $("ldel").onclick=()=>{store.del("letter");$("lt").value="";showL()};showL();
 
-/* ===== elev (din QR) și profesor — conexiune directă între dispozitive ===== */
-const P=new URLSearchParams(location.search);
-const rid=()=>"hde-"+Math.random().toString(36).slice(2,8);
-if(P.get("sala")){
+/* ===== elev (din QR) și profesor — releu prin ntfy.sh ===== */
+const newRoom=()=>"hde"+Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>(b%36).toString(36)).join("");
+if(SALA){
 document.body.classList.add("stud");
-if(typeof Peer==="undefined"){$("st").textContent="Nu se poate stabili conexiunea (fără internet?)."}
-else{
-$("st").textContent="Se conectează la tablă…";
-const pr=new Peer();
-pr.on("open",()=>{conn=pr.connect(P.get("sala"),{reliable:true});
-conn.on("open",()=>$("st").textContent="Conectat la tablă.");
-conn.on("data",d=>{if(d&&d.tip==="reset"){$("tadd").disabled=false;sentCh.clear();$("st").textContent="Tabla a fost ștearsă. Poți răspunde din nou."}});
-conn.on("close",()=>$("st").textContent="Conexiunea cu tabla s-a întrerupt. Reîncarcă pagina.");
-conn.on("error",()=>$("st").textContent="Nu mă pot conecta la tablă.")});
-pr.on("error",()=>$("st").textContent="Nu mă pot conecta la tablă. Rescanează codul QR.");
-}}
-if(P.has("profesor")){
+$("st").textContent="Răspunsurile tale ajung anonim pe tabla clasei.";
+if(store.get("v_"+SALA)){$("tadd").disabled=true;$("st").textContent="Ai răspuns deja la termometru."}
+addEventListener("pagehide",flushCh);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)flushCh()});
+}
+if(new URLSearchParams(location.search).has("profesor")){
 document.body.classList.add("prof");
 let B;try{B=JSON.parse(store.get("board")||"null")}catch(e){}
-B=B||{votes:[],ch:{}};votes=B.votes;
+B=B||{votes:[],ch:{},seen:[]};B.seen=B.seen||[];votes=B.votes;
 const save=()=>store.set("board",JSON.stringify(B));
-let conns=[];
+let es=null;
 function render(){
 $("pn").textContent=B.votes.length;
 $("pm").textContent=B.votes.length?(B.votes.reduce((a,b)=>a+b,0)/B.votes.length).toFixed(1):"–";
 drawBars();
 $("pch").innerHTML=ch.map(c=>{const a=B.ch[c[0]]||{provocare:0,oportunitate:0};const t=a.provocare+a.oportunitate;const q=t?a.provocare/t*100:0;
 return `<div style="margin-bottom:10px"><div>${c[0]} <small style="color:var(--mut)">(${t})</small></div><div style="display:flex;height:18px;border-radius:9px;overflow:hidden;background:var(--sh)"><div style="width:${q}%;background:var(--pk)"></div><div style="width:${t?100-q:0}%;background:var(--ok)"></div></div></div>`}).join("")}
+function addCh(sid,o){const k=o.schimbare,a=o.alegere;if(!ch.some(c=>c[0]===k)||(a!=="provocare"&&a!=="oportunitate"))return;
+const key=sid+"|"+k;if(B.seen.includes(key))return;B.seen.push(key);B.ch[k]=B.ch[k]||{provocare:0,oportunitate:0};B.ch[k][a]++}
 function onData(d){try{
-if(d.tip==="termometru"){const v=+d.continut.v;if(v>=1&&v<=10)B.votes.push(v)}
-else if(d.tip==="schimbari"){const k=d.continut.schimbare,a=d.continut.alegere;
-if(ch.some(c=>c[0]===k)&&(a==="provocare"||a==="oportunitate")){B.ch[k]=B.ch[k]||{provocare:0,oportunitate:0};B.ch[k][a]++}}
+if(d.tip==="termometru"){const key=d.sid+"|t",v=+d.continut.v;if(v>=1&&v<=10&&!B.seen.includes(key)){B.seen.push(key);B.votes.push(v)}}
+else if(d.tip==="schimbari"){d.continut.lista.slice(0,8).forEach(o=>addCh(d.sid,o))}
 save();render()}catch(e){}}
-function upd(){const n=conns.filter(c=>c.open).length;$("pstat").textContent=n+" telefoane conectate"}
-function showQR(id){const u=location.origin+location.pathname+"?sala="+id;$("qrurl").textContent=u;$("qr").innerHTML="";
+function connect(room){if(es)es.close();es=new EventSource("https://ntfy.sh/"+room+"/sse");
+es.onopen=()=>$("pstat").textContent="Conectat. Se așteaptă răspunsurile elevilor.";
+es.onerror=()=>$("pstat").textContent="Se reconectează…";
+es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event==="message")onData(JSON.parse(m.message))}catch(x){}}}
+function showQR(room){const u=location.origin+location.pathname+"?sala="+room;$("qrurl").textContent=u;$("qr").innerHTML="";
 try{new QRCode($("qr"),{text:u,width:280,height:280,colorDark:"#000000",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M})}catch(e){$("qr").textContent="QR indisponibil. Folosește linkul."}}
-function start(id){
-if(typeof Peer==="undefined"){$("pstat").textContent="Nu se poate stabili conexiunea (fără internet?).";return}
-const pr=new Peer(id);
-pr.on("open",()=>{store.set("rid",id);showQR(id);upd()});
-pr.on("connection",c=>{conns.push(c);c.on("open",upd);c.on("close",()=>{conns=conns.filter(x=>x!==c);upd()});c.on("data",onData)});
-pr.on("error",e=>{if(e.type==="unavailable-id")start(rid());else $("pstat").textContent="Problemă de conexiune: "+e.type});
-}
-$("pclr").onclick=()=>{if(!confirm("Ștergi toate răspunsurile de pe tablă?"))return;
-B.votes=[];B.ch={};votes=B.votes;save();render();
-conns.forEach(c=>{try{if(c.open)c.send({tip:"reset"})}catch(e){}})};
-render();start(store.get("rid")||rid());
+function setRoom(room){store.set("rid",room);showQR(room);connect(room)}
+$("pclr").onclick=()=>{if(!confirm("Ștergi toate răspunsurile? Se generează și un cod QR nou."))return;
+B.votes=[];B.ch={};B.seen=[];votes=B.votes;save();render();setRoom(newRoom())};
+render();setRoom(store.get("rid")||newRoom());
 }
 </script>
 </body>
