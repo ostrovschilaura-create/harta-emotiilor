@@ -78,6 +78,11 @@ body.stud #bprof,body.prof #bprof{display:none}
 #login{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);place-items:center;z-index:50;padding:20px}
 #login.open{display:grid}
 .inp{width:100%;padding:10px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
+.sendl{display:none}
+body.stud .sendl{display:flex}
+.tip{color:var(--mut);font-size:14px;margin:0 0 12px}
+.stuonly{display:none}
+body.stud .stuonly{display:block}
 </style>
 </head>
 <body>
@@ -125,6 +130,7 @@ body.stud #bprof,body.prof #bprof{display:none}
 <div>
 <div class="emo" id="emo"></div>
 <div id="einfo" class="note">Alege o emoție ca să începi.</div>
+<div class="stuonly"><div id="bwrap" class="hide"><label for="bt">Ce observi tu la tine când simți această emoție? (opțional)</label><textarea id="bt" maxlength="300" style="min-height:80px"></textarea><div class="row" style="margin-top:8px"><button class="btn" id="bsend">Trimite pe tablă</button><span id="bmsg" style="color:var(--mut)"></span></div><p style="color:var(--mut);font-size:14px;margin:6px 0 0">Mesajul apare anonim pe tablă. Nu scrie nume.</p></div></div>
 </div></div>
 <div class="note" style="margin-top:16px">Primul semnal e adesea în corp. Dacă îl observi devreme, ai mai mult timp să alegi ce faci.</div>
 </section>
@@ -135,6 +141,7 @@ body.stud #bprof,body.prof #bprof{display:none}
 <div class="card"><p id="sc"></p><div class="row"><button class="btn" id="sb1" style="background:var(--pk)">Reacția impulsivă</button><button class="btn" id="sb2" style="background:var(--ok)">Reacția gestionată</button></div>
 <div id="sres"></div>
 <div class="row" style="margin-top:12px"><button class="btn alt" id="snx">Altă situație</button></div></div>
+<div class="stuonly card"><label for="st2" style="margin-top:0">Ce ai face tu în această situație? (opțional)</label><textarea id="st2" maxlength="300" style="min-height:80px"></textarea><div class="row" style="margin-top:8px"><button class="btn" id="ssend">Trimite pe tablă</button><span id="smsg" style="color:var(--mut)"></span></div><p style="color:var(--mut);font-size:14px;margin:6px 0 0">Ideea apare anonim pe tablă. Nu scrie nume.</p></div>
 <div class="note">Reacția gestionată nu înseamnă că nu simți nimic. Înseamnă că alegi ce faci cu ce simți.</div>
 </section>
 
@@ -148,14 +155,16 @@ body.stud #bprof,body.prof #bprof{display:none}
 
 <section id="s5">
 <h2>Scrisoare către mine, peste un an</h2>
-<p class="lead">Alege o emoție și o strategie, apoi scrie-ți câteva rânduri. Se salvează doar pe acest dispozitiv.</p>
+<p class="lead">Alege o emoție și o strategie, apoi scrie-ți câteva rânduri. Se salvează pe acest dispozitiv. Dacă bifezi, o poți trimite și anonim pe tabla clasei.</p>
 <label for="le">Emoția pe care vreau să o gestionez mai bine</label>
 <select id="le"><option>furia</option><option>rușinea</option><option>anxietatea</option><option>tristețea</option><option>invidia</option><option>frica de părerea celorlalți</option></select>
 <label for="ls">Strategia pe care o voi încerca</label>
 <select id="ls"></select>
 <label for="lt">Un mesaj pentru mine</label>
 <textarea id="lt" placeholder="Peste un an vreau să îmi amintesc că…"></textarea>
+<label class="sendl" style="font-weight:400;gap:8px;align-items:flex-start"><input type="checkbox" id="ltrim" style="margin-top:6px"><span>Trimite scrisoarea anonim pe tabla clasei. O pot citi profesorul și colegii. Nu scrie nume sau detalii care te-ar putea recunoaște.</span></label>
 <div class="row" style="margin-top:14px"><button class="btn" id="lsv">Salvează</button><button class="btn alt" id="ldel">Șterge</button></div>
+<p id="lmsg" style="color:var(--mut);margin:10px 0 0"></p>
 <div id="lout" class="note hide"></div>
 </section>
 </main>
@@ -180,7 +189,14 @@ body.stud #bprof,body.prof #bprof{display:none}
 <p id="pstat" style="color:var(--mut)">Se pregătește conexiunea…</p>
 <div class="row" style="justify-content:center"><button class="btn" id="pclr" style="background:var(--pk)">Șterge tabla</button><button class="btn alt" id="pout">Ieșire</button></div>
 </div>
-<div class="pcard">
+<div>
+<div class="emo" id="ptabs" role="tablist">
+<button class="btn alt">Clasa</button>
+<button class="btn alt">Corpul vorbește (<span id="n1">0</span>)</button>
+<button class="btn alt">Ce fac când (<span id="n2">0</span>)</button>
+<button class="btn alt">Scrisori (<span id="ln">0</span>)</button>
+</div>
+<div class="pcard" id="pp0">
 <h2>Cum se simte clasa</h2>
 <div class="row" style="gap:36px;margin:10px 0 6px">
 <div class="stat"><span id="pn">0</span><small>elevi au răspuns</small></div>
@@ -190,6 +206,21 @@ body.stud #bprof,body.prof #bprof{display:none}
 <h3 style="margin:0 0 4px">Schimbările: provocare sau oportunitate?</h3>
 <p style="margin:0 0 10px;font-size:14px;color:var(--mut)"><span style="color:var(--pk)">■</span> provocare &nbsp; <span style="color:var(--ok)">■</span> oportunitate</p>
 <div id="pch"></div>
+</div>
+<div class="pcard hide" id="pp1">
+<h2>Corpul vorbește: ce observă elevii la ei</h2>
+<p class="tip">Anonim. Apasă × ca să ștergi un mesaj nepotrivit.</p>
+<div id="pcorp"></div>
+</div>
+<div class="pcard hide" id="pp2">
+<h2>Ce fac când…? Ideile elevilor</h2>
+<p class="tip">Anonim. Apasă × ca să ștergi un mesaj nepotrivit.</p>
+<div id="psit"></div>
+</div>
+<div class="pcard hide" id="pp3">
+<h2>Scrisori către ei înșiși</h2>
+<p class="tip">Anonime, trimise de elevii care au bifat. Apasă × ca să ștergi un mesaj nepotrivit.</p>
+<div id="lbox"></div>
 </div>
 </div>
 </div>
@@ -244,8 +275,9 @@ const E={
 "Anxietate":{z:["stom","piept","man","man2"],t:["Stomac strâns, „fluturi”","Respirație scurtă","Mâini transpirate","Gânduri: „Și dacă iese rău?”","Impuls: să eviți situația"]},
 "Bucurie":{z:["piept","cap","um"],t:["Corpul se relaxează","Zâmbet, energie","Inima bate liniștit și cald","Gânduri: „Se poate!”","Impuls: să împarți vestea cu cineva"]}
 };
+let curE=null;
 const ZS=["cap","gat","um","piept","stom","man","man2"];
-Object.keys(E).forEach(k=>{const b=document.createElement("button");b.className="btn alt";b.textContent=k;b.setAttribute("aria-pressed","false");b.onclick=()=>{[...$("emo").children].forEach(x=>x.setAttribute("aria-pressed",x===b));ZS.forEach(z=>$("z-"+z).classList.toggle("hot",E[k].z.includes(z)));$("einfo").innerHTML=`<b>${k}</b><ul class="t">${E[k].t.map(x=>`<li>${x}</li>`).join("")}</ul>Ce ai observat tu la tine?`};$("emo").appendChild(b)});
+Object.keys(E).forEach(k=>{const b=document.createElement("button");b.className="btn alt";b.textContent=k;b.setAttribute("aria-pressed","false");b.onclick=()=>{curE=k;$("bwrap").classList.remove("hide");$("bmsg").textContent="";[...$("emo").children].forEach(x=>x.setAttribute("aria-pressed",x===b));ZS.forEach(z=>$("z-"+z).classList.toggle("hot",E[k].z.includes(z)));$("einfo").innerHTML=`<b>${k}</b><ul class="t">${E[k].t.map(x=>`<li>${x}</li>`).join("")}</ul>Ce ai observat tu la tine?`};$("emo").appendChild(b)});
 
 /* 4 situatii */
 const S=[
@@ -255,7 +287,7 @@ const S=[
 ["Ai luat o notă mică și ți-e rușine să spui acasă.","Ascunzi nota sau minți, iar tensiunea crește.","Alegi un moment calm și spui: „Am luat o notă mică și mi-e frică de reacția voastră. Aș vrea să găsim împreună o soluție.”"]
 ];
 let si=-1;
-function nextS(){si=(si+1)%S.length;$("sc").textContent=S[si][0];$("sres").innerHTML=""}
+function nextS(){si=(si+1)%S.length;$("sc").textContent=S[si][0];$("sres").innerHTML="";$("st2").value="";$("smsg").textContent=""}
 $("sb1").onclick=()=>$("sres").innerHTML=`<div class="note" style="border-color:var(--pk)"><b>Impulsiv:</b> ${S[si][1]}</div>`;
 $("sb2").onclick=()=>$("sres").innerHTML=`<div class="note" style="border-color:var(--pk)"><b>Impulsiv:</b> ${S[si][1]}</div><div class="note" style="border-color:var(--ok)"><b>Gestionat:</b> ${S[si][2]}</div>`;
 $("snx").onclick=nextS;nextS();
@@ -278,7 +310,12 @@ function showL(){const d=store.get("letter");if(!d){$("lout").classList.add("hid
 try{const l=JSON.parse(d);const o=$("lout");o.classList.remove("hide");o.textContent="";
 const b=document.createElement("b");b.textContent="Scrisoarea ta (salvată pe "+l.d+")";o.appendChild(b);
 [`Vreau să gestionez mai bine: ${l.e}.`,`Voi încerca: ${l.s}.`,l.t].forEach(x=>{const p=document.createElement("p");p.textContent=x;o.appendChild(p)})}catch(e){}}
-$("lsv").onclick=()=>{store.set("letter",JSON.stringify({e:$("le").value,s:$("ls").value,t:$("lt").value.slice(0,1000),d:new Date().toLocaleDateString("ro-RO")}));showL()};
+$("lsv").onclick=async()=>{const l={e:$("le").value,s:$("ls").value,t:$("lt").value.slice(0,1000),d:new Date().toLocaleDateString("ro-RO")};
+store.set("letter",JSON.stringify(l));showL();
+if($("ltrim").checked&&SALA){if(!l.t.trim()){$("lmsg").textContent="Scrie câteva rânduri înainte să trimiți.";return}
+const ok=await send("scrisoare",{emotie:l.e,strategie:l.s,mesaj:l.t});
+$("lmsg").textContent=ok?"Scrisoarea a fost trimisă anonim pe tablă.":"Nu s-a putut trimite. Verifică internetul și încearcă din nou.";
+if(ok){$("ltrim").checked=false;$("ltrim").disabled=true}}else $("lmsg").textContent="Scrisoarea s-a salvat pe telefonul tău."};
 $("ldel").onclick=()=>{store.del("letter");$("lt").value="";showL()};showL();
 
 /* ===== elev (din QR) și profesor — releu prin ntfy.sh ===== */
@@ -295,11 +332,28 @@ function startProf(){
 if(profOn)return;profOn=true;
 document.body.classList.add("prof");
 let B;try{B=JSON.parse(store.get("board")||"null")}catch(e){}
-B=B||{votes:[],ch:{},seen:[]};B.seen=B.seen||[];votes=B.votes;
+B=B||{votes:[],ch:{},seen:[]};B.seen=B.seen||[];B.letters=B.letters||[];B.corp=B.corp||[];B.sit=B.sit||[];votes=B.votes;
 const save=()=>store.set("board",JSON.stringify(B));
 let es=null;
 window.stopProf=()=>{document.body.classList.remove("prof");if(es){es.close();es=null}profOn=false};
+function chipEl(arr,it,text,head){const d=document.createElement("div");d.className="chip";d.style.cssText="padding:12px 36px 12px 14px;font-size:17px;position:relative;margin-bottom:10px";
+const x=document.createElement("button");x.textContent="×";x.setAttribute("aria-label","Șterge mesajul");
+x.style.cssText="position:absolute;right:6px;top:2px;border:0;background:none;font-size:24px;cursor:pointer;color:var(--mut)";
+x.onclick=()=>{const i=arr.indexOf(it);if(i>=0)arr.splice(i,1);save();render()};
+d.appendChild(x);
+if(head){const b=document.createElement("b");b.textContent=head;d.appendChild(b)}
+const t=document.createElement("p");t.style.cssText="margin:"+(head?"4px":"0")+" 0 0;white-space:pre-wrap";t.textContent=text;d.appendChild(t);return d}
+function empty(box,msg){const p=document.createElement("p");p.className="tip";p.textContent=msg;box.appendChild(p)}
+function group(box,title,arr,items,mk){const h=document.createElement("h3");h.style.margin="14px 0 8px";h.textContent=title+" ("+items.length+")";box.appendChild(h);if(!items.length)empty(box,"Încă nu au sosit mesaje.");items.forEach(it=>box.appendChild(mk(it)))}
+function renderLetters(){$("ln").textContent=B.letters.length;const box=$("lbox");box.textContent="";
+if(!B.letters.length)empty(box,"Încă nu au sosit scrisori.");
+B.letters.forEach(l=>box.appendChild(chipEl(B.letters,l,l.t,l.e+" · "+l.s)))}
+function renderCorp(){$("n1").textContent=B.corp.length;const box=$("pcorp");box.textContent="";
+Object.keys(E).forEach(k=>{const items=B.corp.filter(x=>x.e===k);group(box,k,B.corp,items,it=>chipEl(B.corp,it,it.t))})}
+function renderSit(){$("n2").textContent=B.sit.length;const box=$("psit");box.textContent="";
+S.forEach((sc,i)=>{const items=B.sit.filter(x=>x.i===i);group(box,sc[0],B.sit,items,it=>chipEl(B.sit,it,it.t))})}
 function render(){
+renderLetters();renderCorp();renderSit();
 $("pn").textContent=B.votes.length;
 $("pm").textContent=B.votes.length?(B.votes.reduce((a,b)=>a+b,0)/B.votes.length).toFixed(1):"–";
 drawBars();
@@ -307,9 +361,15 @@ $("pch").innerHTML=ch.map(c=>{const a=B.ch[c[0]]||{provocare:0,oportunitate:0};c
 return `<div style="margin-bottom:10px"><div>${c[0]} <small style="color:var(--mut)">(${t})</small></div><div style="display:flex;height:18px;border-radius:9px;overflow:hidden;background:var(--sh)"><div style="width:${q}%;background:var(--pk)"></div><div style="width:${t?100-q:0}%;background:var(--ok)"></div></div></div>`}).join("")}
 function addCh(sid,o){const k=o.schimbare,a=o.alegere;if(!ch.some(c=>c[0]===k)||(a!=="provocare"&&a!=="oportunitate"))return;
 const key=sid+"|"+k;if(B.seen.includes(key))return;B.seen.push(key);B.ch[k]=B.ch[k]||{provocare:0,oportunitate:0};B.ch[k][a]++}
+const clip=(x,n)=>String(x==null?"":x).slice(0,n);
+function okTo(sid,kind,max){const pre=sid+"|"+kind+"|";if(B.seen.filter(k=>k.startsWith(pre)).length>=max)return false;B.seen.push(pre+Math.random().toString(36).slice(2,6));return true}
 function onData(d){try{
 if(d.tip==="termometru"){const key=d.sid+"|t",v=+d.continut.v;if(v>=1&&v<=10&&!B.seen.includes(key)){B.seen.push(key);B.votes.push(v)}}
 else if(d.tip==="schimbari"){d.continut.lista.slice(0,8).forEach(o=>addCh(d.sid,o))}
+else if(d.tip==="corp"){const c=d.continut,t=clip(c.mesaj,300).trim();if(Object.keys(E).includes(c.emotie)&&t&&okTo(d.sid,"c",8))B.corp.push({e:c.emotie,t})}
+else if(d.tip==="situatie"){const c=d.continut,t=clip(c.mesaj,300).trim(),i=+c.i;if(Number.isInteger(i)&&i>=0&&i<S.length&&t&&okTo(d.sid,"s",8))B.sit.push({i,t})}
+else if(d.tip==="scrisoare"){const key=d.sid+"|l",c=d.continut,str=(x,n)=>String(x==null?"":x).slice(0,n);
+if(!B.seen.includes(key)&&str(c.mesaj,1000).trim()){B.seen.push(key);B.letters.push({e:str(c.emotie,60),s:str(c.strategie,60),t:str(c.mesaj,1000)})}}
 save();render()}catch(e){}}
 function connect(room){if(es)es.close();es=new EventSource("https://ntfy.sh/"+room+"/sse");
 es.onopen=()=>$("pstat").textContent="Conectat. Se așteaptă răspunsurile elevilor.";
@@ -319,9 +379,15 @@ function showQR(room){const u=location.origin+location.pathname+"?sala="+room;$(
 try{new QRCode($("qr"),{text:u,width:280,height:280,colorDark:"#000000",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M})}catch(e){$("qr").textContent="QR indisponibil. Folosește linkul."}}
 function setRoom(room){store.set("rid",room);showQR(room);connect(room)}
 $("pclr").onclick=()=>{if(!confirm("Ștergi toate răspunsurile? Se generează și un cod QR nou."))return;
-B.votes=[];B.ch={};B.seen=[];votes=B.votes;save();render();setRoom(newRoom())};
+B.votes=[];B.ch={};B.seen=[];B.letters=[];B.corp=[];B.sit=[];votes=B.votes;save();render();setRoom(newRoom())};
+function ptab(n){for(let i=0;i<4;i++)$("pp"+i).classList.toggle("hide",i!==n);[...$("ptabs").children].forEach((b,i)=>b.setAttribute("aria-pressed",i===n))}
+[...$("ptabs").children].forEach((b,i)=>b.onclick=()=>ptab(i));ptab(0);
 render();setRoom(store.get("rid")||newRoom());
 }
+$("bsend").onclick=async()=>{const t=$("bt").value.trim();if(!curE||!t){$("bmsg").textContent="Scrie câteva cuvinte.";return}
+const ok=await send("corp",{emotie:curE,mesaj:t.slice(0,300)});$("bmsg").textContent=ok?"Trimis pe tablă, anonim.":"Nu s-a putut trimite. Încearcă din nou.";if(ok)$("bt").value=""};
+$("ssend").onclick=async()=>{const t=$("st2").value.trim();if(!t){$("smsg").textContent="Scrie câteva cuvinte.";return}
+const ok=await send("situatie",{i:si,mesaj:t.slice(0,300)});$("smsg").textContent=ok?"Trimis pe tablă, anonim.":"Nu s-a putut trimite. Încearcă din nou.";if(ok)$("st2").value=""};
 /* ===== autentificare profesor ===== */
 const openLogin=()=>{$("lerr").textContent="";$("lp").value="";$("login").classList.add("open");$("lu").focus()};
 const closeLogin=()=>$("login").classList.remove("open");
