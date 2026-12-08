@@ -83,6 +83,7 @@ body.stud .sendl{display:flex}
 .tip{color:var(--mut);font-size:14px;margin:0 0 12px}
 .stuonly{display:none}
 body.stud .stuonly{display:block}
+body.stud #joinbox,body.prof #joinbox{display:none}
 </style>
 </head>
 <body>
@@ -92,6 +93,11 @@ body.stud .stuonly{display:block}
 <p>Dirigenție · clasa a VII-a · preadolescența: schimbări și emoții</p>
 </header>
 <div id="ccrow" style="max-width:860px;margin:auto;padding:0 20px 4px"><span id="st" style="color:var(--mut);font-size:14px"></span></div>
+<div id="joinbox" class="row" style="max-width:860px;margin:6px auto 0;padding:0 20px">
+<span style="color:var(--mut);font-size:15px">Nu ești conectat la o clasă. Introdu codul de pe tablă:</span>
+<input id="jc" class="inp" maxlength="12" placeholder="COD" aria-label="Codul clasei" style="width:130px;text-transform:uppercase;text-align:center;letter-spacing:.1em">
+<button class="btn" id="jgo">Intră</button><span id="jerr" style="color:var(--pk)"></span>
+</div>
 <p id="privp" style="max-width:860px;margin:0 auto;padding:0 20px;color:var(--mut);font-size:14px">Răspunsurile sunt anonime. Nu scrie nume sau date personale.</p>
 <nav role="tablist" id="nav"></nav>
 <main>
@@ -185,7 +191,12 @@ body.stud .stuonly{display:block}
 <div class="pcard" style="text-align:center">
 <h2>Scanează și intră</h2>
 <div id="qr" style="background:#fff;padding:14px;border-radius:14px;display:inline-block;min-width:120px;min-height:120px"></div>
-<p id="qrurl" style="word-break:break-all;color:var(--mut);font-size:14px"></p>
+<p style="margin:12px 0 2px;color:var(--mut)">Sau, de pe calculator, deschide:</p>
+<p id="pbase" style="margin:0;font-weight:700;word-break:break-all"></p>
+<p style="margin:8px 0 0;color:var(--mut)">și scrie codul:</p>
+<div id="pcode" style="font:700 44px/1.15 Georgia,serif;letter-spacing:.14em;color:var(--a)"></div>
+<p style="margin:10px 0 2px;color:var(--mut);font-size:13px">Link direct (merge pe orice dispozitiv):</p>
+<p id="qrurl" style="word-break:break-all;color:var(--mut);font-size:13px;margin:0 0 8px"></p>
 <p id="pstat" style="color:var(--mut)">Se pregătește conexiunea…</p>
 <div class="row" style="justify-content:center"><button class="btn" id="pclr" style="background:var(--pk)">Șterge tabla</button><button class="btn alt" id="pout">Ieșire</button></div>
 </div>
@@ -319,10 +330,12 @@ if(ok){$("ltrim").checked=false;$("ltrim").disabled=true}}else $("lmsg").textCon
 $("ldel").onclick=()=>{store.del("letter");$("lt").value="";showL()};showL();
 
 /* ===== elev (din QR) și profesor — releu prin ntfy.sh ===== */
-const newRoom=()=>"hde"+Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>(b%36).toString(36)).join("");
+const AL="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const newRoom=()=>"harta-"+Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>AL[b%AL.length]).join("").toLowerCase();
+const joinUrl=c=>location.origin+location.pathname+"?sala=harta-"+String(c).toLowerCase().replace(/[^a-z0-9]/g,"");
 if(SALA){
 document.body.classList.add("stud");
-$("st").textContent="Răspunsurile tale ajung anonim pe tabla clasei.";
+$("st").textContent="Conectat la clasa "+SALA.replace(/^harta-/,"").toUpperCase()+". Răspunsurile tale ajung anonim pe tablă.";
 if(store.get("v_"+SALA)){$("tadd").disabled=true;$("st").textContent="Ai răspuns deja la termometru."}
 addEventListener("pagehide",flushCh);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)flushCh()});
@@ -375,19 +388,21 @@ function connect(room){if(es)es.close();es=new EventSource("https://ntfy.sh/"+ro
 es.onopen=()=>$("pstat").textContent="Conectat. Se așteaptă răspunsurile elevilor.";
 es.onerror=()=>$("pstat").textContent="Se reconectează…";
 es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event==="message")onData(JSON.parse(m.message))}catch(x){}}}
-function showQR(room){const u=location.origin+location.pathname+"?sala="+room;$("qrurl").textContent=u;$("qr").innerHTML="";
+function showQR(room){const base=location.origin+location.pathname;const u=base+"?sala="+room;$("qrurl").textContent=u;$("pbase").textContent=base;$("pcode").textContent=room.replace(/^harta-/,"").toUpperCase();$("qr").innerHTML="";
 try{new QRCode($("qr"),{text:u,width:280,height:280,colorDark:"#000000",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M})}catch(e){$("qr").textContent="QR indisponibil. Folosește linkul."}}
 function setRoom(room){store.set("rid",room);showQR(room);connect(room)}
 $("pclr").onclick=()=>{if(!confirm("Ștergi toate răspunsurile? Se generează și un cod QR nou."))return;
 B.votes=[];B.ch={};B.seen=[];B.letters=[];B.corp=[];B.sit=[];votes=B.votes;save();render();setRoom(newRoom())};
 function ptab(n){for(let i=0;i<4;i++)$("pp"+i).classList.toggle("hide",i!==n);[...$("ptabs").children].forEach((b,i)=>b.setAttribute("aria-pressed",i===n))}
 [...$("ptabs").children].forEach((b,i)=>b.onclick=()=>ptab(i));ptab(0);
-render();setRoom(store.get("rid")||newRoom());
+const r0=store.get("rid");render();setRoom(r0&&r0.startsWith("harta-")?r0:newRoom());
 }
 $("bsend").onclick=async()=>{const t=$("bt").value.trim();if(!curE||!t){$("bmsg").textContent="Scrie câteva cuvinte.";return}
 const ok=await send("corp",{emotie:curE,mesaj:t.slice(0,300)});$("bmsg").textContent=ok?"Trimis pe tablă, anonim.":"Nu s-a putut trimite. Încearcă din nou.";if(ok)$("bt").value=""};
 $("ssend").onclick=async()=>{const t=$("st2").value.trim();if(!t){$("smsg").textContent="Scrie câteva cuvinte.";return}
 const ok=await send("situatie",{i:si,mesaj:t.slice(0,300)});$("smsg").textContent=ok?"Trimis pe tablă, anonim.":"Nu s-a putut trimite. Încearcă din nou.";if(ok)$("st2").value=""};
+function doJoin(){const c=$("jc").value.toUpperCase().replace(/[^A-Z0-9]/g,"");if(c.length<4){$("jerr").textContent="Scrie codul de pe tablă.";return}location.href=joinUrl(c)}
+$("jgo").onclick=doJoin;$("jc").onkeydown=e=>{if(e.key==="Enter")doJoin()};
 /* ===== autentificare profesor ===== */
 const openLogin=()=>{$("lerr").textContent="";$("lp").value="";$("login").classList.add("open");$("lu").focus()};
 const closeLogin=()=>$("login").classList.remove("open");
