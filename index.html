@@ -84,6 +84,9 @@ body.stud .sendl{display:flex}
 .stuonly{display:none}
 body.stud .stuonly{display:block}
 body.stud #joinbox,body.prof #joinbox{display:none}
+.kit button{background:var(--sh);border:2px solid transparent;border-radius:12px;padding:12px;text-align:left;cursor:pointer;color:var(--ink);font:inherit;font-size:16px}
+.kit button[aria-pressed=true]{border-color:var(--a)}
+.pn{cursor:pointer}.pn:focus-visible circle{stroke:var(--a2);stroke-width:4}
 </style>
 </head>
 <body>
@@ -156,7 +159,9 @@ body.stud #joinbox,body.prof #joinbox{display:none}
 <p class="lead">Încearcă respirația 4-4-6: inspiri 4 secunde, ții 4 secunde, expiri 6 secunde.</p>
 <div class="breath"><div class="orb" id="orb">Gata?</div></div>
 <div class="row" style="justify-content:center"><button class="btn" id="bs">Începe</button><button class="btn alt" id="bx">Oprește</button></div>
+<p class="tip" style="margin:16px 0 0">Apasă pe o unealtă ca să o încerci.</p>
 <div class="kit" id="kit"></div>
+<div id="demo" class="hide" style="margin-top:14px;border:2px solid var(--line);border-radius:14px;padding:16px"></div>
 </section>
 
 <section id="s5">
@@ -305,16 +310,67 @@ $("snx").onclick=nextS;nextS();
 
 /* 5 trusa */
 const K=[["Respirația 4-4-6","Inspir 4 secunde, pauză 4, expir 6."],["Pauza de 10 secunde","Număr până la 10 înainte să răspund."],["Numesc emoția","„Mă simt… pentru că…”"],["Mișcare","Plimbare scurtă, întinderi, apă rece pe mâini."],["Vorbesc cu cineva","Un adult de încredere sau un prieten."],["Mesaje cu „Eu”","„Mă simt ignorat când…” în loc de reproșuri."]];
-$("kit").innerHTML=K.map(k=>`<div><b>${k[0]}</b>${k[1]}</div>`).join("");
+$("kit").innerHTML=K.map(k=>`<button aria-pressed="false"><b>${k[0]}</b>${k[1]}</button>`).join("");
+[...$("kit").children].forEach((b,i)=>b.onclick=()=>showDemo(i));
 $("ls").innerHTML=K.map(k=>`<option>${k[0]}</option>`).join("");
 var bt=[];
-function stopB(){(bt||[]).forEach(clearTimeout);bt=[];const o=$("orb");o.style.transition="transform .4s";o.style.transform="scale(1)";o.textContent="Gata?"}
+function stopB(){stopD();(bt||[]).forEach(clearTimeout);bt=[];const o=$("orb");o.style.transition="transform .4s";o.style.transform="scale(1)";o.textContent="Gata?"}
 function cycle(){const o=$("orb");
 o.textContent="Inspiră";o.style.transition="transform 4s ease-in-out";o.style.transform="scale(1.9)";
 bt.push(setTimeout(()=>o.textContent="Ține aerul",4000));
 bt.push(setTimeout(()=>{o.textContent="Expiră";o.style.transition="transform 6s ease-in-out";o.style.transform="scale(1)"},8000));
 bt.push(setTimeout(cycle,14000))}
 $("bs").onclick=()=>{stopB();setTimeout(cycle,50)};$("bx").onclick=stopB;
+
+/* ===== exemple grafice pentru unelte ===== */
+var dt=[];
+function stopD(){(dt||[]).forEach(x=>{clearTimeout(x);clearInterval(x)});dt=[]}
+const demo=$("demo");
+function showDemo(i){stopB();[...$("kit").children].forEach((b,j)=>b.setAttribute("aria-pressed",j===i));
+if(i===0){demo.classList.add("hide");demo.innerHTML="";$("bs").click();if($("orb").scrollIntoView)$("orb").scrollIntoView({behavior:"smooth",block:"center"});return}
+demo.classList.remove("hide");DEMOS[i]();if(demo.scrollIntoView)demo.scrollIntoView({behavior:"smooth",block:"nearest"})}
+const stl="style=\"width:auto;display:inline-block\"";
+function pose(a1,a2,l1,l2){const e=(x,y,r,a)=>[x+r*Math.sin(a*Math.PI/180),y+r*Math.cos(a*Math.PI/180)];
+const sl=e(60,42,30,-a1),sr=e(60,42,30,a2),ll=e(60,86,38,-l1),lr=e(60,86,38,l2);
+const ln=(p,q)=>`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}"/>`;
+return `<svg viewBox="0 0 120 140" width="170" height="200" role="img" aria-label="Figură care face exercițiul" style="stroke:var(--a);stroke-width:6;stroke-linecap:round;fill:none"><circle cx="60" cy="22" r="12" style="fill:var(--a2);stroke:none"/><line x1="60" y1="34" x2="60" y2="86"/>${ln([60,42],sl)}${ln([60,42],sr)}${ln([60,86],ll)}${ln([60,86],lr)}</svg>`}
+const EX=[["Ridică brațele sus și întinde-te",[[170,170,5,5],[150,150,5,5]]],["Rotește umerii înapoi, încet",[[15,15,5,5],[40,40,5,5]]],["Strânge pumnii 3 secunde, apoi relaxează-i",[[80,80,5,5],[50,50,5,5]]],["Mergi pe loc, cu brațele relaxate",[[25,5,25,0],[5,25,0,25]]]];
+const PE=[["Părinte","„Am nevoie să vorbim despre ceva ce mă apasă. Ai 10 minute liniștite?”"],["Frate / soră","„Pot să-ți spun ceva? Nu trebuie să mă sfătuiești, vreau doar să mă asculți.”"],["Prieten","„Nu mă simt bine în ultima vreme. Pot să vorbesc cu tine?”"],["Diriginte","„Aș vrea să vorbim între patru ochi, când aveți timp. E ceva important pentru mine.”"],["Consilier școlar","„Am o situație care mă afectează și nu știu cum s-o rezolv. Putem programa o discuție?”"],["Medic","„Observ schimbări în corpul meu (somn, piele, oboseală) și aș vrea să aflu dacă sunt normale.”"]];
+const RE=[{t:"Nu mă asculți niciodată!",f:"ignorat",s:"vorbesc și tu te uiți la telefon",w:"să mă asculți 5 minute"},{t:"Ești nedrept!",f:"nedreptățit",s:"regula se schimbă fără să mă întrebi",w:"să vorbim despre ea"},{t:"Mereu râzi de mine!",f:"rănit",s:"râzi de felul în care arăt",w:"să te oprești"},{t:"Nu mă lași niciodată în pace!",f:"sufocat",s:"intri fără să bați la ușă",w:"puțină intimitate"}];
+const DEMOS=[null,
+()=>{demo.innerHTML=`<h3 style="margin:0 0 8px">Pauza de 10 secunde</h3><div style="text-align:center"><svg viewBox="0 0 120 120" width="170" height="170" role="img" aria-label="Cronometru de 10 secunde"><circle cx="60" cy="60" r="54" style="fill:none;stroke:var(--line);stroke-width:10"/><circle id="dpr" cx="60" cy="60" r="54" transform="rotate(-90 60 60)" style="fill:none;stroke:var(--a);stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset 1s linear"/><text id="dpn" x="60" y="72" text-anchor="middle" style="font-size:40px;font-weight:700;fill:var(--ink)">10</text></svg><p id="dpm" style="margin:4px 0 10px">Apasă ca să începi pauza.</p><button class="btn" id="dpgo">Începe pauza</button></div><p class="tip" style="margin-top:12px">Cât timp numeri: respiră, relaxează umerii și întreabă-te: „Ce vreau să obțin cu răspunsul meu?”</p>`;
+const C=2*Math.PI*54;$("dpr").style.strokeDasharray=C;$("dpr").style.strokeDashoffset=0;
+$("dpgo").onclick=()=>{stopD();let n=10;const upd=()=>{$("dpn").textContent=n;$("dpr").style.strokeDashoffset=C*(1-n/10)};
+$("dpm").textContent="Respiră. Nu răspunde încă.";upd();
+dt.push(setInterval(()=>{n--;upd();if(n<=0){stopD();$("dpm").textContent="Gata. Acum alegi cum răspunzi: calm și clar."}},1000))}},
+()=>{const A=["furios","rușinat","anxios","trist","dezamăgit","invidios","stresat","singur","bucuros","mândru","recunoscător"],B=["am fost jignit","am luat o notă mică","nu m-am simțit inclus","m-am certat cu cineva","mi-e teamă de ce urmează","am prea multe de făcut","mi-a ieșit ceva bine"];
+const o=a=>a.map(x=>`<option>${x}</option>`).join("");
+demo.innerHTML=`<h3 style="margin:0 0 8px">Numesc emoția</h3><p style="font-size:20px;line-height:2.2;margin:0">Mă simt <select id="de" class="inp" ${stl}>${o(A)}</select> pentru că <select id="dc" class="inp" ${stl}>${o(B)}</select>.</p><label style="font-weight:400">Cât de intensă e emoția?<input type="range" id="di" min="1" max="5" value="3"></label><div id="dres" class="note"></div>`;
+const up=()=>{const n=+$("di").value;$("dres").innerHTML=`<div style="font-size:20px">Mă simt <b>${$("de").value}</b> pentru că <b>${$("dc").value}</b>.</div><div style="display:flex;gap:6px;margin-top:10px">${[1,2,3,4,5].map(k=>`<span style="flex:1;height:14px;border-radius:7px;background:${k<=n?"var(--a2)":"var(--line)"}"></span>`).join("")}</div><div style="color:var(--mut);font-size:14px;margin-top:4px">Intensitate: ${n} din 5. Spune propoziția cu voce tare și observă cum te simți după.</div>`};
+["de","dc","di"].forEach(id=>$(id).oninput=up);up()},
+()=>{demo.innerHTML=`<h3 style="margin:0 0 8px">Mișcare</h3><div style="text-align:center"><div id="dmv">${pose(15,15,5,5)}</div><p id="dlab" style="margin:4px 0;font-weight:700">4 mișcări scurte, câte 12 secunde.</p><p id="dtm" style="margin:0 0 10px;color:var(--mut)"></p><button class="btn" id="dmgo">Începe</button></div>`;
+$("dmgo").onclick=()=>{stopD();let k=0,left=12,fr=0;
+const draw=()=>{$("dmv").innerHTML=pose(...EX[k][1][fr%2])};
+const set=()=>{$("dlab").textContent=(k+1)+"/"+EX.length+" · "+EX[k][0];$("dtm").textContent=left+" s";draw()};set();
+dt.push(setInterval(()=>{fr++;draw()},600));
+dt.push(setInterval(()=>{left--;if(left<=0){k++;left=12;if(k>=EX.length){stopD();$("dlab").textContent="Gata. Observă cum se simte corpul acum.";$("dtm").textContent="";return}}set()},1000))}},
+()=>{demo.innerHTML=`<h3 style="margin:0 0 8px">Vorbesc cu cineva</h3><svg id="dsv" viewBox="0 0 400 290" style="width:100%;max-width:440px;display:block;margin:auto" role="group" aria-label="Persoane cu care pot vorbi"></svg><div id="dpt" class="note">Apasă pe o persoană ca să vezi cum poți începe conversația.</div>`;
+const svg=$("dsv"),NS="http://www.w3.org/2000/svg";const mk=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e};
+const pts=PE.map((x,k)=>{const an=(-90+60*k)*Math.PI/180;return[200+140*Math.cos(an),145+100*Math.sin(an)]});
+pts.forEach(q=>mk("line",{x1:200,y1:145,x2:q[0],y2:q[1],style:"stroke:var(--line);stroke-width:3"}));
+const c=mk("circle",{cx:200,cy:145,r:36,style:"fill:var(--a2)"});const ct=mk("text",{x:200,y:151,"text-anchor":"middle",style:"font-size:18px;font-weight:700;fill:#17323a"});ct.textContent="Eu";
+const gs=PE.map((x,k)=>{const g=mk("g",{class:"pn",tabindex:0,role:"button","aria-label":x[0]});
+const ci=mk("circle",{cx:pts[k][0],cy:pts[k][1],r:38,style:"fill:var(--sh);stroke:var(--a);stroke-width:2"},g);
+const t=mk("text",{x:pts[k][0],y:pts[k][1]+4,"text-anchor":"middle",style:"font-size:12px;font-weight:700;fill:var(--ink)"},g);t.textContent=x[0].replace(" / ","/");
+const pick=()=>{gs.forEach(z=>z.c.style.fill="var(--sh)");ci.style.fill="var(--a2)";$("dpt").innerHTML="<b>"+x[0]+"</b><br>"+x[1]};
+g.addEventListener("click",pick);g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick()}});return{c:ci}})},
+()=>{let cur=0;demo.innerHTML=`<h3 style="margin:0 0 8px">Mesaje cu „Eu”</h3><p class="tip">Alege un reproș, apoi vezi cum devine mesaj cu „Eu”.</p><div class="row emo" id="dr"></div><div id="dbub"></div>`;
+$("dr").innerHTML=RE.map(r=>`<button class="btn alt" aria-pressed="false">${r.t}</button>`).join("");
+const bub=(bg,tx)=>`<div style="background:${bg};border-radius:16px;padding:12px 16px;margin:8px 0;font-size:18px">${tx}</div>`;
+const draw=t=>{[...$("dr").children].forEach((b,j)=>b.setAttribute("aria-pressed",j===cur));const r=RE[cur];
+$("dbub").innerHTML=bub("rgba(217,86,122,.18)",`<small style="color:var(--pk)"><b>REPROȘ („Tu…”)</b></small><br>„${r.t}”`)+(t?bub("rgba(47,143,91,.2)",`<small style="color:var(--ok)"><b>MESAJ CU „EU”</b></small><br>Mă simt <b style="color:var(--pk)">${r.f}</b> când <b style="color:var(--a)">${r.s}</b>. Aș vrea <b style="color:var(--ok)">${r.w}</b>.`):`<button class="btn" id="dtr">Transformă în mesaj cu „Eu”</button>`);
+if(!t)$("dtr").onclick=()=>draw(true)};
+[...$("dr").children].forEach((b,j)=>b.onclick=()=>{cur=j;draw(false)});draw(false)}];
 
 /* 6 scrisoare */
 function showL(){const d=store.get("letter");if(!d){$("lout").classList.add("hide");return}
