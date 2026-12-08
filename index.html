@@ -116,7 +116,7 @@ body.stud #joinbox,body.prof #joinbox{display:none}
 <section id="s1">
 <h2>Ce se întâmplă cu mine?</h2>
 <p class="lead">Pentru fiecare schimbare, alege: este mai degrabă o provocare sau o oportunitate? Apoi citește explicația.</p>
-<div class="card"><p id="q1"></p><div class="row"><button class="btn" id="b-c" style="background:var(--pk)">Provocare</button><button class="btn" id="b-o" style="background:var(--ok)">Oportunitate</button></div><div class="note hide" id="h1"></div><div class="row hide" id="nx1" style="margin-top:12px"><button class="btn alt" id="nx1b">Următoarea</button></div></div>
+<div class="card"><p id="qn" style="margin:0 0 4px;font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em"></p><p id="q1" style="font:700 30px/1.2 Georgia,serif;margin:0 0 6px;color:var(--a)"></p><p style="margin:0 0 12px;color:var(--mut);font-size:16px">Este mai degrabă o provocare sau o oportunitate?</p><div class="row"><button class="btn" id="b-c" style="background:var(--pk)">Provocare</button><button class="btn" id="b-o" style="background:var(--ok)">Oportunitate</button></div><div class="note hide" id="h1"></div><div class="row hide" id="nx1" style="margin-top:12px"><button class="btn alt" id="nx1b">Următoarea</button></div></div>
 <div class="cols"><div class="col c"><h3>Provocări</h3><div id="lc"></div></div><div class="col o"><h3>Oportunități</h3><div id="lo"></div></div></div>
 </section>
 
@@ -272,10 +272,10 @@ const ch=[
 ["Gânduri și interese noi","Începi să gândești abstract, să ai păreri și pasiuni. Oportunitate: să descoperi ce îți place și ce te definește.","o"]
 ];
 let ci=0;
-function nextCh(){ci=(ci+1)%ch.length;$("q1").textContent=ch[ci][0];$("h1").classList.add("hide");$("nx1").classList.add("hide");$("b-c").disabled=$("b-o").disabled=false}
+function nextCh(){ci=(ci+1)%ch.length;$("qn").textContent="Schimbarea "+(ci+1)+" din "+ch.length;$("q1").textContent=ch[ci][0];$("h1").classList.add("hide");$("nx1").classList.add("hide");$("b-c").disabled=$("b-o").disabled=false}
 const sentCh=new Set();
 function pick(t){const x=ch[ci];if(!sentCh.has(x[0])){sentCh.add(x[0]);queueCh({schimbare:x[0],alegere:t==="c"?"provocare":"oportunitate"})}const el=document.createElement("div");el.className="chip";el.textContent=x[0];$(t==="c"?"lc":"lo").appendChild(el);
-$("h1").innerHTML=`<b>${t===x[2]?"Bună observație!":"Poți vedea și așa!"}</b> ${x[1]} <br><i>De obicei, aceeași schimbare poate fi și provocare, și oportunitate.</i>`;$("h1").classList.remove("hide");$("nx1").classList.remove("hide");$("b-c").disabled=$("b-o").disabled=true}
+$("h1").innerHTML=`<b>${x[0]}: ${t===x[2]?"bună observație!":"poți vedea și așa!"}</b><br>${x[1]}<br><i>De obicei, aceeași schimbare poate fi și provocare, și oportunitate.</i>`;$("h1").classList.remove("hide");$("nx1").classList.remove("hide");$("b-c").disabled=$("b-o").disabled=true}
 $("b-c").onclick=()=>pick("c");$("b-o").onclick=()=>pick("o");$("nx1b").onclick=nextCh;
 ci=-1;nextCh();
 
